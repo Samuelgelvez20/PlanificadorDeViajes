@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth-service
+              uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/admin/**
+            - id: trip-service
+              uri: ${TRIP_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/trips/**
+            - id: external-provider-service
+              uri: ${EXTERNAL_PROVIDER_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/external/**
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  jwt:
+    secret: ${JWT_SECRET:CHANGE_ME_TO_A_SECURE_BASE64_256_BIT_SECRET_KEY_FOR_LOCAL_DEV}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

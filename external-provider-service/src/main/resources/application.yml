@@ -1,0 +1,24 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: external-provider-service
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+app:
+  external:
+    open-meteo-base-url: ${OPEN_METEO_BASE_URL:https://api.open-meteo.com/v1}
+    frankfurter-base-url: ${FRANKFURTER_BASE_URL:https://api.frankfurter.app}
+    cache-ttl:
+      weather-minutes: 30
+      currency-hours: 6
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
