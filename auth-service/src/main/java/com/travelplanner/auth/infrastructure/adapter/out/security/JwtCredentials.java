@@ -8,6 +8,7 @@ import io.jsonwebtoken.security.Keys;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -36,6 +37,7 @@ public class JwtCredentials implements Credentials {
     public String issue(User user) {
         Instant now = Instant.now();
         return Jwts.builder().subject(user.id().toString())
+                .id(UUID.randomUUID().toString())
                 .claim("email", user.email())
                 .claim("roles", List.of("USER"))
                 .claim("permissions", List.of())

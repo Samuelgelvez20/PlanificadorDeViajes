@@ -39,10 +39,18 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public Map<String, String> login(@Valid @RequestBody Request request) {
+    public Authentication.Tokens login(@Valid @RequestBody Request request) {
         request.validatePassword();
-        String token = auth.login(request.email(), request.password())
+        return auth.login(request.email(), request.password())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
+    }
+
+    public record RefreshRequest(@NotBlank @Size(max = 128) String refreshToken) {}
+
+    @PostMapping("/refresh")
+    public Map<String, String> refresh(@Valid @RequestBody RefreshRequest request) {
+        String token = auth.refresh(request.refreshToken())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
         return Map.of("accessToken", token);
     }
 }

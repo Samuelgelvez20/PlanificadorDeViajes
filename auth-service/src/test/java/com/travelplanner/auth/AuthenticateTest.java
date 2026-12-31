@@ -8,6 +8,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.util.Base64;
 import java.util.Optional;
+import com.travelplanner.auth.domain.port.out.Sessions;
+import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -29,14 +31,24 @@ class AuthenticateTest {
                 return Optional.ofNullable(saved).filter(user -> user.email().equals(email));
             }
         };
-        var auth = new Authenticate(accounts, credentials);
+        var sessions = mock(Sessions.class);
+        var auth = new Authenticate(accounts, credentials, sessions);
         String email = "user@example.org";
         assertTrue(auth.register("User@example.org", "password123"));
         assertFalse(auth.register(email, "password456"));
         assertNotEquals("password123", accounts.saved.passwordHash());
         assertTrue(auth.login(email, "password456").isEmpty());
-        var claims = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(key)).build()
-                .parseSignedClaims(auth.login(email, "password123").orElseThrow()).getPayload();
+        when(sessions.create(accounts.saved)).thenReturn("refresh");
+        var tokens = auth.login(email, "password123").orElseThrow();
+        assertEquals("refresh", tokens.refreshToken());
+        var parser = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(key)).build();
+        var claims = parser.parseSignedClaims(tokens.accessToken()).getPayload();
+        assertEquals(900000, claims.getExpiration().getTime() - claims.getIssuedAt().getTime());
+        when(sessions.findActive("refresh")).thenReturn(Optional.of(accounts.saved));
+        String renewed = auth.refresh(tokens.refreshToken()).orElseThrow();
+        assertNotEquals(tokens.accessToken(), renewed);
+        assertEquals(claims.getSubject(), parser.parseSignedClaims(renewed).getPayload().getSubject());
+        assertTrue(auth.refresh("invalid").isEmpty());
         assertEquals(accounts.saved.id().toString(), claims.getSubject());
         assertEquals(email, claims.get("email"));
     }
