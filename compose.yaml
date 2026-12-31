@@ -1,0 +1,102 @@
+services:
+  auth-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: ${AUTH_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${AUTH_DB_PORT:-5432}:5432"
+    volumes:
+      - auth-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  trip-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: trip_db
+      POSTGRES_USER: ${TRIP_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${TRIP_DB_PASSWORD:?Set TRIP_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${TRIP_DB_PORT:-5433}:5432"
+    volumes:
+      - trip-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+
+  api-gateway:
+    build: .
+    image: travel-planner-backend:local
+    command: ["java", "-jar", "/app/api-gateway.jar"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      AUTH_SERVICE_URL: http://auth-service:8081
+      TRIP_SERVICE_URL: http://trip-service:8082
+      EXTERNAL_PROVIDER_SERVICE_URL: http://external-provider-service:8083
+      REDIS_HOST: redis
+    depends_on:
+      - auth-service
+      - trip-service
+      - external-provider-service
+
+  auth-service:
+    build: .
+    image: travel-planner-backend:local
+    command: ["java", "-jar", "/app/auth-service.jar"]
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      AUTH_DB_HOST: auth-db
+      AUTH_DB_PORT: 5432
+      AUTH_DB_USER: ${AUTH_DB_USER:-postgres}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+    depends_on:
+      auth-db:
+        condition: service_healthy
+
+  trip-service:
+    build: .
+    image: travel-planner-backend:local
+    command: ["java", "-jar", "/app/trip-service.jar"]
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      TRIP_DB_HOST: trip-db
+      TRIP_DB_PORT: 5432
+      TRIP_DB_USER: ${TRIP_DB_USER:-postgres}
+      TRIP_DB_PASSWORD: ${TRIP_DB_PASSWORD}
+    depends_on:
+      trip-db:
+        condition: service_healthy
+
+  external-provider-service:
+    build: .
+    image: travel-planner-backend:local
+    command: ["java", "-jar", "/app/external-provider-service.jar"]
+    ports:
+      - "127.0.0.1:8083:8083"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      REDIS_HOST: redis
+    depends_on:
+      - redis
+
+volumes:
+  auth-data:
+  trip-data:

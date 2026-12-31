@@ -227,3 +227,16 @@ mvn clean compile
 # 4. Ejecutar pruebas de un módulo específico
 mvn -pl auth-service test
 ```
+
+### Arranque con Docker Compose
+
+Copia `.env.example` a `.env` y completa `JWT_SECRET` con 32 bytes aleatorios en Base64. Define contraseñas distintas para `AUTH_DB_PASSWORD` y `TRIP_DB_PASSWORD`. Conserva esas contraseñas al reutilizar los volúmenes de PostgreSQL.
+
+```bash
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+docker compose down
+```
+
+Consulta `/actuator/health` en los puertos 8080 a 8083. Compose conecta los servicios por DNS interno. PostgreSQL usa el puerto 5432 en ambos contenedores y expone auth_db en 5432 y trip_db en 5433 en la máquina local. Redis escucha en 6379. Los volúmenes conservan las bases al detener el entorno.
