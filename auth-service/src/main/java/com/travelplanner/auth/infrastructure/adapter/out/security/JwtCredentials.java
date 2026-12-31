@@ -1,5 +1,6 @@
 package com.travelplanner.auth.infrastructure.adapter.out.security;
 
+import com.travelplanner.auth.domain.model.Access;
 import com.travelplanner.auth.domain.model.User;
 import com.travelplanner.auth.domain.port.out.Credentials;
 import io.jsonwebtoken.Jwts;
@@ -7,7 +8,6 @@ import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import java.time.Instant;
 import java.util.Date;
-import java.util.List;
 import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,13 +34,13 @@ public class JwtCredentials implements Credentials {
         return encoder.matches(password, hash);
     }
 
-    public String issue(User user) {
+    public String issue(User user, Access access) {
         Instant now = Instant.now();
         return Jwts.builder().subject(user.id().toString())
                 .id(UUID.randomUUID().toString())
                 .claim("email", user.email())
-                .claim("roles", List.of("USER"))
-                .claim("permissions", List.of())
+                .claim("roles", access.roles())
+                .claim("permissions", access.permissions())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(lifetime)))
                 .signWith(key, Jwts.SIG.HS256).compact();

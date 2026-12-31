@@ -20,11 +20,15 @@ public record Authenticate(Accounts accounts, Credentials credentials, Sessions 
     public Optional<Tokens> login(String email, String password) {
         return accounts.find(email.toLowerCase(Locale.ROOT))
                 .filter(user -> credentials.matches(password, user.passwordHash()))
-                .map(user -> new Tokens(credentials.issue(user), sessions.create(user)));
+                .map(user -> new Tokens(issue(user), sessions.create(user)));
     }
 
     @Override
     public Optional<String> refresh(String refreshToken) {
-        return sessions.findActive(refreshToken).map(credentials::issue);
+        return sessions.findActive(refreshToken).map(this::issue);
+    }
+
+    private String issue(User user) {
+        return credentials.issue(user, accounts.access(user.id()));
     }
 }
