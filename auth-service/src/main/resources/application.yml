@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: auth-service
+  mvc:
+    problemdetails:
+      enabled: true
   datasource:
     url: jdbc:postgresql://${AUTH_DB_HOST:localhost}:${AUTH_DB_PORT:5432}/${AUTH_DB_NAME:auth_db}
     username: ${AUTH_DB_USER:postgres}
@@ -18,7 +21,7 @@ spring:
 
 app:
   jwt:
-    secret: ${JWT_SECRET:CHANGE_ME_TO_A_SECURE_BASE64_256_BIT_SECRET_KEY_FOR_LOCAL_DEV}
+    secret: ${JWT_SECRET}
     access-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
     refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
   seed:
